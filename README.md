@@ -1,3 +1,61 @@
+# spot_gazebo_ros2 — `petdog` branch (fork)
+
+This is a fork of [justyx404/spot_gazebo_ros2](https://github.com/justyx404/spot_gazebo_ros2)
+by Yixiang Gao. The `petdog` branch holds the changes I made while using
+this simulation for **PetDog**, my servo-driven quadruped. The full project
+(test scripts, sim-to-hardware tools, results) is in
+[jishnuguttula/PetDog-ROS2-Quadruped-Simulation](https://github.com/jishnuguttula/PetDog-ROS2-Quadruped-Simulation).
+
+Everything below the line is upstream's original README, unchanged.
+
+### Changes on this branch
+
+| File | Change |
+|---|---|
+| `champ/include/champ/leg_controller/phase_generator.h` | Added a stance-phase branch for negative leg-clock values (the diagonal legs). Before, part of the negative half-cycle had neither a stance nor a swing signal; after the fix the robot walked forward continuously in my tests. This is a fix to CHAMP's gait generator, not a new gait. |
+| `spot_description/models/spot/model.sdf` | Mesh URIs changed from `package://spot_description/models/spot/meshes/…` to relative `meshes/…`, so the model can be spawned with `ros_gz_sim create -file`. |
+| `spot_bringup/launch/spot.gazebo.launch.py` | `robot_description` gets the meshes as `package://` URIs again, so RViz can load them. The SDF file and the Gazebo spawn are unchanged. |
+| `spot_description/hooks/*`, `spot_gazebo/hooks/*` | Also export `GZ_SIM_RESOURCE_PATH`, which Gazebo Sim 8 reads (upstream only set the Ignition-era `IGN_GAZEBO_RESOURCE_PATH`), so the worlds can find `package://spot_description/models/spot`. |
+| `spot_gazebo/worlds/petdog_test.sdf` | New flat ground-plane test world (no robot included; spawn it, see below). |
+
+### Tested setup
+
+Ubuntu 24.04 · ROS 2 **Jazzy** · Gazebo Sim **8 (Harmonic)**, not the
+Humble / Fortress setup described in upstream's README below.
+
+Checked on this branch: `simple_tunnel` (default), `edgar_mine` and
+`electrical_substation` load with the robot, `petdog_test` + spawn works,
+joint states / odometry / LiDAR publish, `/cmd_vel` makes the robot walk,
+and RViz loads the robot meshes. I did **not** test the SLAM, LiDAR
+odometry, object detection or navigation parts of upstream's README.
+
+### Quick start (Jazzy)
+
+```bash
+source /opt/ros/jazzy/setup.bash
+rosdep install --from-paths src --ignore-src -r -y
+colcon build && source install/setup.bash
+
+# Option A: flat test world, then spawn the robot (second terminal)
+ros2 launch spot_bringup spot.gazebo.launch.py world_file:=petdog_test.sdf
+ros2 run ros_gz_sim create -world petdog_test \
+  -file $(ros2 pkg prefix spot_description)/share/spot_description/models/spot/model.sdf \
+  -name spot -x 0 -y 0 -z 0.5
+
+# Option B: an upstream world, which already includes the robot
+ros2 launch spot_bringup spot.gazebo.launch.py        # simple_tunnel
+```
+
+Gazebo starts **paused**: press ▶ in the Gazebo window before odometry and
+LiDAR publish. Drive with `/cmd_vel`, for example
+`ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2}}"`.
+
+Changes on this branch are by Jishnu Guttula
+([LinkedIn](https://www.linkedin.com/in/jishnu-guttula)), under the
+repository's Apache-2.0 license; CHAMP files keep their BSD license.
+
+---
+
 # Spot Simulation in Gazebo
 
 A ROS 2 Humble simulation package for the Boston Dynamics Spot robot using Ignition/Gazebo Sim (the successor to Gazebo Classic). This package provides:
