@@ -104,6 +104,11 @@ namespace champ
                 {
                     if(leg_clocks[i] > 0 and leg_clocks[i] < stance_phase_period)
                         stance_phase_signal[i] = leg_clocks[i] / stance_phase_period;
+                    else if(leg_clocks[i] < 0 &&
+                            (leg_clocks[i] + stride_period) > 0 &&
+                            (leg_clocks[i] + stride_period) < stance_phase_period)
+                        stance_phase_signal[i] =
+                            (leg_clocks[i] + stride_period) / stance_phase_period;
                     else
                         stance_phase_signal[i] = 0;
 
